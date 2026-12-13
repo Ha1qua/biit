@@ -1,10 +1,11 @@
+
 {
   "family": "node-app-task",
   "networkMode": "awsvpc",
   "executionRoleArn": "arn:aws:iam::298253561342:role/ecsTaskExecutionRole",
   "containerDefinitions": [
     {
-      "name": "YOUR_ACTUAL_CONTAINER_NAME",
+      "name": "node-app",
       "image": "298253561342.dkr.ecr.ap-southeast-2.amazonaws.com/biit-node-app:latest",
       "essential": true,
       "portMappings": [
