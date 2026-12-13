@@ -22,13 +22,57 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ap-southeast-2 
 
-      - name: Login to Amazon Elastic Container Registry
-        id: login-ecr
-        uses: aws-actions/amazon-ecr-login@v1
+   
+name: Build and Push Node.js App to AWS ECR
 
-      - name: Push the Image to AWS ECR
+on:
+  push:
+    branches:
+      - main
+
+env:
+  AWS_REGION: ap-southeast-2
+  ECR_REPOSITORY: biit-node-app
+  AWS_ACCOUNT_ID: "298253561342"
+
+jobs:
+  Build-App:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Download source code from GitHub
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      # 2. Connect to AWS using IAM user credentials
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # 3. Login to Amazon ECR
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # 4. Build Docker image with two tags
+      - name: Build Docker Image
         run: |
-            docker push 550670296225.dkr.ecr.ap-southeast-2.amazonaws.com/pseb-images:latest
+          IMAGE_URI="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}"
+
+          docker build \
+            -t "$IMAGE_URI:${GITHUB_SHA}" \
+            -t "$IMAGE_URI:latest" \
+            .
+
+      # 5. Push both image tags to ECR
+      - name: Push Docker Image to ECR
+        run: |
+          IMAGE_URI="${AWS_ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/${ECR_REPOSITORY}"
+
+          docker push "$IMAGE_URI:${GITHUB_SHA}"
+          docker push "$IMAGE_URI:latest"
 
       - name: Revisions on ECS with Updated Docker Images
         uses: aws-actions/amazon-ecs-deploy-task-definition@v1
