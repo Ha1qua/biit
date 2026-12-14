@@ -1,12 +1,12 @@
 
 {
-  "family": "node-app-task",
+  "family": "ha1qua_node_task",
   "networkMode": "awsvpc",
-  "executionRoleArn": "arn:aws:iam::298253561342:role/ecsTaskExecutionRole",
+  "executionRoleArn": "arn:aws:iam::298253561342:role/ha1qua-ecsTaskExecutionRole",
   "containerDefinitions": [
     {
-      "name": "node-app",
-      "image": "298253561342.dkr.ecr.ap-southeast-2.amazonaws.com/biit-node-app:latest",
+      "name": "ha1qua_node_container",
+      "image": "298253561342.dkr.ecr.ap-southeast-2.amazonaws.com/ha1qua_deploy:latest",
       "essential": true,
       "portMappings": [
         {
