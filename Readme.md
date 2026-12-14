@@ -34,5 +34,5 @@ It will ask for the Access Key and Secret Access Key.
 
 `aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin 559050236729.dkr.ecr.us-east-1.amazonaws.com`
 
-
+AWS ECR deployment pipeline configured.
 
