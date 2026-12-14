@@ -1,24 +1,36 @@
 
-name: Build and Deploy NodeJS App on AWS
+name: Build and Deploy Node.js App to AWS ECS
 
 on:
   push:
     branches:
       - main
 
+  workflow_dispatch:
+
 env:
   AWS_REGION: ap-southeast-2
-  ECR_REPOSITORY: biit-node-app
   AWS_ACCOUNT_ID: "298253561342"
 
+  ECR_REPOSITORY: ha1qua_deploy
+
+  ECS_CLUSTER: ha1qua_node_cluster
+  ECS_SERVICE: ha1qua_node_service
+
+  TASK_DEFINITION: ecs-task.json
+  CONTAINER_NAME: ha1qua_node_container
+
 jobs:
-  Build-App:
+  deploy:
+    name: Build, Push and Deploy
     runs-on: ubuntu-latest
 
     steps:
+      # Step 1: Get source code from GitHub
       - name: Checkout Repository
         uses: actions/checkout@v5
 
+      # Step 2: Configure AWS credentials
       - name: Configure AWS Credentials
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -26,10 +38,12 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ${{ env.AWS_REGION }}
 
+      # Step 3: Login to Amazon ECR
       - name: Login to Amazon ECR
         id: login-ecr
         uses: aws-actions/amazon-ecr-login@v2
 
+      # Step 4: Build Docker image
       - name: Build Docker Image
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
@@ -37,28 +51,30 @@ jobs:
         run: |
           docker build \
             -t $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG \
-            -t $ECR_REGISTRY/$ECR_REPOSITORY:latest .
+            .
 
+      # Step 5: Push Docker image to ECR
       - name: Push Docker Image to ECR
         env:
           ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
           IMAGE_TAG: ${{ github.sha }}
         run: |
           docker push $ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG
-          docker push $ECR_REGISTRY/$ECR_REPOSITORY:latest
 
+      # Step 6: Render a new ECS task definition
       - name: Render ECS Task Definition
         id: task-def
         uses: aws-actions/amazon-ecs-render-task-definition@v1
         with:
-          task-definition: ecs-task.json
-          container-name: node-app
-          image: ${{ steps.login-ecr.outputs.registry }}/biit-node-app:${{ github.sha }}
+          task-definition: ${{ env.TASK_DEFINITION }}
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
 
-      - name: Revisions on ECS with Updated Docker Images
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v1
+      # Step 7: Deploy updated task definition to ECS
+      - name: Deploy to Amazon ECS
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
         with:
           task-definition: ${{ steps.task-def.outputs.task-definition }}
-          service: node-app-srv-1
-          cluster: node-app-dev
+          service: ${{ env.ECS_SERVICE }}
+          cluster: ${{ env.ECS_CLUSTER }}
           wait-for-service-stability: true
